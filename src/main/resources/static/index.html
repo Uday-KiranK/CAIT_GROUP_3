@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Course &amp; Enrollment Management</title>
+    <style>
+        :root { --navy:#16324f; --teal:#1f7a6b; --sand:#f4f1ea; --card:#fff; --line:#d9d3c7; --text:#1d2430; --muted:#5d6876; --danger:#9b2c2c; --ok:#1f7a4d; }
+        * { box-sizing:border-box; }
+        body { margin:0; font-family:"Segoe UI",Tahoma,sans-serif; background:var(--sand); color:var(--text); }
+        header { background:var(--navy); color:#fff; padding:18px 28px; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+        header h1 { margin:0; font-size:22px; font-weight:650; }
+        header p { margin:4px 0 0; color:#d5e2ef; font-size:13px; }
+        main { max-width:1180px; margin:24px auto; padding:0 16px 40px; }
+        .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+        h2 { margin:0 0 12px; font-size:18px; }
+        h3 { margin:16px 0 8px; font-size:15px; }
+        p { line-height:1.45; }
+        .row { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+        label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); min-width:150px; flex:1; }
+        input, select { border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:14px; color:var(--text); background:white; }
+        button { background:var(--teal); color:white; border:0; border-radius:6px; padding:9px 14px; cursor:pointer; font-size:14px; }
+        button:hover { filter:brightness(.94); }
+        button.secondary { background:var(--navy); }
+        button.danger { background:var(--danger); }
+        button.ghost { background:#e8e4db; color:var(--text); }
+        .accounts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+        .accounts button { background:#e7f3f1; color:var(--navy); }
+        .table-wrap { width:100%; overflow-x:auto; }
+        table { width:100%; min-width:600px; border-collapse:collapse; font-size:14px; }
+        th,td { border-bottom:1px solid var(--line); text-align:left; padding:8px 6px; vertical-align:top; }
+        th { color:var(--muted); font-weight:600; white-space:nowrap; }
+        td.actions { min-width:170px; }
+        .actions > * { margin:2px; }
+        .badge { display:inline-block; background:#e7f3f1; color:var(--navy); border-radius:99px; padding:4px 10px; font-size:12px; white-space:nowrap; }
+        .hidden { display:none !important; }
+        .message { min-height:20px; margin:8px 0; font-size:14px; }
+        .ok { color:var(--ok); }
+        .err { color:var(--danger); }
+        pre { background:#122033; color:#e8f0f8; padding:12px; border-radius:8px; overflow:auto; font-size:12px; max-height:220px; }
+        .userbar { display:flex; align-items:center; gap:10px; }
+        .form-actions { display:flex; gap:8px; align-items:center; }
+        .hint { color:var(--muted); font-size:13px; }
+        @media (max-width:650px) { header { padding:16px; align-items:flex-start; } header h1 { font-size:18px; } .userbar { flex-direction:column; align-items:flex-end; } main { margin-top:14px; } .card { padding:14px; } }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <h1>Student Course &amp; Enrollment Management</h1>
+        <p>Spring Boot REST APIs · MySQL · Session login · Role-based access</p>
+    </div>
+    <div class="userbar">
+        <span id="who" class="badge hidden"></span>
+        <button id="logoutBtn" class="ghost hidden" type="button">Logout</button>
+    </div>
+</header>
+<main>
+    <section id="authPanel" class="card">
+        <h2>Login</h2>
+        <form id="loginForm" class="row">
+            <label>Username<input id="loginUser" required value="student1"></label>
+            <label>Password<input id="loginPass" type="password" required value="student123"></label>
+            <button type="submit">Login</button>
+        </form>
+        <div class="accounts">
+            <button type="button" data-user="admin" data-pass="admin123">Admin · admin / admin123</button>
+            <button type="button" data-user="prof.sharma" data-pass="instructor123">Instructor · prof.sharma / instructor123</button>
+            <button type="button" data-user="student1" data-pass="student123">Student · student1 / student123</button>
+        </div>
+        <p class="message" id="authMessage" aria-live="polite"></p>
+
+        <h3>Student self-registration</h3>
+        <form id="registerForm" class="row">
+            <label>Username<input name="username" required minlength="3"></label>
+            <label>Password<input name="password" type="password" required minlength="6"></label>
+            <label>Full name<input name="fullName" required></label>
+            <label>Email<input name="email" type="email" required></label>
+            <label>Roll number<input name="rollNumber" required></label>
+            <label>Department<input name="department" required value="Computer Science"></label>
+            <label>Semester<input name="semester" type="number" min="1" max="10" required value="1"></label>
+            <label>Phone<input name="phone" placeholder="9876543210"></label>
+            <button type="submit" class="secondary">Register</button>
+        </form>
+    </section>
+
+    <section id="workPanel" class="hidden">
+        <section id="studentPanel" class="hidden">
+            <div class="card">
+                <h2>Course catalog</h2>
+                <form id="searchForm" class="row">
+                    <label>Search by title or code<input id="searchBox" placeholder="CS301"></label>
+                    <button type="submit">Search</button>
+                    <button type="button" id="clearSearch" class="ghost">Show all</button>
+                </form>
+                <div id="studentCourseTable" class="table-wrap"></div>
+            </div>
+            <div class="card">
+                <h2>My profile</h2>
+                <form id="studentProfileForm" class="row">
+                    <label>Full name<input name="fullName" required minlength="2" maxlength="100"></label>
+                    <label>Email<input name="email" type="email" required></label>
+                    <label>Department<input name="department" required maxlength="100"></label>
+                    <label>Semester<input name="semester" type="number" min="1" max="10" required></label>
+                    <label>Phone<input name="phone" placeholder="Optional"></label>
+                    <button type="submit">Save profile</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>My enrollments</h2>
+                <div id="myEnrollments" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <section id="instructorPanel" class="hidden">
+            <div class="card">
+                <h2>My teaching courses</h2>
+                <p class="hint">Choose one of your assigned courses to view its enrolled students and update their status or grade.</p>
+                <div class="row">
+                    <label>Course<select id="teachingCourseSelect" required></select></label>
+                </div>
+                <div id="teachingTable" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <section id="adminPanel" class="hidden">
+            <div class="card">
+                <h2>Course summary</h2>
+                <div id="summaryTable" class="table-wrap"></div>
+            </div>
+
+            <div class="card">
+                <h2>Manage courses</h2>
+                <form id="courseForm" class="row">
+                    <input name="courseId" type="hidden">
+                    <label>Code<input name="courseCode" required minlength="2" maxlength="20" placeholder="CS401"></label>
+                    <label>Title<input name="title" required minlength="3" maxlength="150"></label>
+                    <label>Credits<input name="credits" type="number" min="1" max="10" required value="3"></label>
+                    <label>Capacity<input name="maxCapacity" type="number" min="1" max="500" required value="30"></label>
+                    <label>Instructor<select name="instructorId" id="courseInstructorSelect"><option value="">Unassigned</option></select></label>
+                    <label>Description<input name="description" maxlength="500"></label>
+                    <div class="form-actions"><button id="courseSaveButton" type="submit">Create course</button><button id="courseCancelButton" type="button" class="ghost hidden">Cancel edit</button></div>
+                </form>
+                <h3>Course list</h3>
+                <div id="adminCourseTable" class="table-wrap"></div>
+            </div>
+
+            <div class="card">
+                <h2>Manage students</h2>
+                <form id="studentAdminForm" class="row">
+                    <input name="studentId" type="hidden">
+                    <div id="studentAccountFields" class="row">
+                        <label>Username<input name="username" required minlength="3"></label>
+                        <label>Password<input name="password" type="password" required minlength="6"></label>
+                        <label>Roll number<input name="rollNumber" required></label>
+                    </div>
+                    <label>Full name<input name="fullName" required minlength="2" maxlength="100"></label>
+                    <label>Email<input name="email" type="email" required></label>
+                    <label>Department<input name="department" required maxlength="100"></label>
+                    <label>Semester<input name="semester" type="number" min="1" max="10" required value="1"></label>
+                    <label>Phone<input name="phone" placeholder="Optional"></label>
+                    <div class="form-actions"><button id="studentSaveButton" type="submit">Create student</button><button id="studentCancelButton" type="button" class="ghost hidden">Cancel edit</button></div>
+                </form>
+                <h3>Student list</h3>
+                <div id="adminStudentTable" class="table-wrap"></div>
+            </div>
+
+            <div class="card">
+                <h2>Manage instructors</h2>
+                <form id="instructorAdminForm" class="row">
+                    <input name="instructorId" type="hidden">
+                    <div id="instructorAccountFields" class="row">
+                        <label>Username<input name="username" required minlength="3"></label>
+                        <label>Password<input name="password" type="password" required minlength="6"></label>
+                    </div>
+                    <label>Full name<input name="fullName" required minlength="2" maxlength="100"></label>
+                    <label>Email<input name="email" type="email" required></label>
+                    <label>Department<input name="department" required maxlength="100"></label>
+                    <label>Specialization<input name="specialization" maxlength="120"></label>
+                    <label>Phone<input name="phone" placeholder="Optional"></label>
+                    <div class="form-actions"><button id="instructorSaveButton" type="submit">Create instructor</button><button id="instructorCancelButton" type="button" class="ghost hidden">Cancel edit</button></div>
+                </form>
+                <h3>Instructor list</h3>
+                <div id="adminInstructorTable" class="table-wrap"></div>
+            </div>
+
+            <div class="card">
+                <h2>Enroll a student</h2>
+                <form id="adminEnrollForm" class="row">
+                    <label>Student<select name="studentId" id="adminStudentSelect" required></select></label>
+                    <label>Course<select name="courseId" id="adminCourseSelect" required></select></label>
+                    <button type="submit">Enroll student</button>
+                </form>
+                <h3>All enrollments</h3>
+                <div id="allEnrollments" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <div class="card">
+            <h2>Activity</h2>
+            <p class="message" id="workMessage" aria-live="polite"></p>
+            <pre id="jsonOut">Login to call the REST APIs.</pre>
+        </div>
+    </section>
+</main>
+<script>
+    const grades = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"];
+    let currentUser = null;
+    let studentProfile = null;
+    let studentEnrollmentStates = new Map();
+
+    document.querySelectorAll(".accounts button").forEach(button => button.addEventListener("click", () => {
+        document.getElementById("loginUser").value = button.dataset.user;
+        document.getElementById("loginPass").value = button.dataset.pass;
+    }));
+    document.getElementById("loginForm").addEventListener("submit", event => {
+        event.preventDefault();
+        login(document.getElementById("loginUser").value, document.getElementById("loginPass").value);
+    });
+    document.getElementById("logoutBtn").addEventListener("click", logout);
+    document.getElementById("registerForm").addEventListener("submit", registerStudent);
+    document.getElementById("searchForm").addEventListener("submit", event => {
+        event.preventDefault();
+        loadStudentCourses(document.getElementById("searchBox").value);
+    });
+    document.getElementById("clearSearch").addEventListener("click", () => {
+        document.getElementById("searchBox").value = "";
+        loadStudentCourses("");
+    });
+    document.getElementById("studentProfileForm").addEventListener("submit", saveStudentProfile);
+    document.getElementById("teachingCourseSelect").addEventListener("change", event => loadInstructorRoster(event.target.value));
+    document.getElementById("courseForm").addEventListener("submit", saveCourse);
+    document.getElementById("courseCancelButton").addEventListener("click", resetCourseForm);
+    document.getElementById("studentAdminForm").addEventListener("submit", saveAdminStudent);
+    document.getElementById("studentCancelButton").addEventListener("click", resetStudentForm);
+    document.getElementById("instructorAdminForm").addEventListener("submit", saveAdminInstructor);
+    document.getElementById("instructorCancelButton").addEventListener("click", resetInstructorForm);
+    document.getElementById("adminEnrollForm").addEventListener("submit", adminEnroll);
+
+    async function api(method, url, body) {
+        const options = { method, credentials: "same-origin", headers: { "Content-Type": "application/json" } };
+        if (body !== undefined) options.body = JSON.stringify(body);
+        const response = await fetch(url, options);
+        const text = await response.text();
+        let data = null;
+        if (text) {
+            try { data = JSON.parse(text); } catch { data = { message: text }; }
+        }
+        showJson(method + " " + url, response.status, data);
+        if (!response.ok) {
+            let message = data && data.message ? data.message : "Request failed";
+            if (data && data.fieldErrors) {
+                message = Object.entries(data.fieldErrors).map(([key, value]) => key + ": " + value).join("; ");
+            }
+            throw new Error(message);
+        }
+        return data;
+    }
+
+    function showJson(title, status, data) {
+        document.getElementById("jsonOut").textContent = title + " → " + status + "\n\n" + JSON.stringify(data, null, 2);
+    }
+
+    function setMessage(id, text, ok) {
+        const element = document.getElementById(id);
+        element.textContent = text || "";
+        element.className = "message " + (ok ? "ok" : "err");
+    }
+
+    function formData(form) {
+        const data = {};
+        new FormData(form).forEach((value, key) => { if (value !== "") data[key] = value; });
+        ["semester", "credits", "maxCapacity", "instructorId", "studentId", "courseId"].forEach(key => {
+            if (data[key] !== undefined) data[key] = Number(data[key]);
+        });
+        return data;
+    }
+
+    function makeButton(text, action, style = "") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = text;
+        if (style) button.className = style;
+        button.addEventListener("click", action);
+        return button;
+    }
+
+    function makeSelect(values, selectedValue, includeBlank = false) {
+        const select = document.createElement("select");
+        if (includeBlank) {
+            const blank = document.createElement("option");
+            blank.value = "";
+            blank.textContent = "No grade";
+            select.appendChild(blank);
+        }
+        values.forEach(value => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+        });
+        select.value = selectedValue || "";
+        return select;
+    }
+
+    function renderTable(containerId, headers, rows) {
+        const container = document.getElementById(containerId);
+        container.replaceChildren();
+        if (!rows.length) {
+            const empty = document.createElement("p");
+            empty.className = "hint";
+            empty.textContent = "No records to show.";
+            container.appendChild(empty);
+            return;
+        }
+        const table = document.createElement("table");
+        const head = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        headers.forEach(header => {
+            const th = document.createElement("th");
+            th.textContent = header;
+            headerRow.appendChild(th);
+        });
+        head.appendChild(headerRow);
+        table.appendChild(head);
+        const body = document.createElement("tbody");
+        rows.forEach(row => {
+            const tr = document.createElement("tr");
+            row.forEach((value, index) => {
+                const td = document.createElement("td");
+                if (value instanceof Node) td.appendChild(value);
+                else td.textContent = value == null || value === "" ? "-" : String(value);
+                if (index === row.length - 1 && value instanceof HTMLElement && value.classList.contains("action-list")) td.className = "actions";
+                tr.appendChild(td);
+            });
+            body.appendChild(tr);
+        });
+        table.appendChild(body);
+        container.appendChild(table);
+    }
+
+    function actionList(...items) {
+        const box = document.createElement("div");
+        box.className = "action-list";
+        items.filter(Boolean).forEach(item => box.appendChild(item));
+        return box;
+    }
+
+    function setOptions(select, items, placeholder, labelFunction) {
+        select.replaceChildren();
+        const first = document.createElement("option");
+        first.value = "";
+        first.textContent = placeholder;
+        select.appendChild(first);
+        items.forEach(item => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = labelFunction(item);
+            select.appendChild(option);
+        });
+    }
+
+    async function login(username, password) {
+        try {
+            currentUser = await api("POST", "/api/auth/login", { username, password });
+            setMessage("authMessage", currentUser.message, true);
+            await showWorkspace();
+        } catch (error) { setMessage("authMessage", error.message, false); }
+    }
+
+    async function logout() {
+        try { await api("POST", "/api/auth/logout"); }
+        catch (error) { setMessage("workMessage", error.message, false); }
+        currentUser = null;
+        document.getElementById("authPanel").classList.remove("hidden");
+        document.getElementById("workPanel").classList.add("hidden");
+        document.getElementById("who").classList.add("hidden");
+        document.getElementById("logoutBtn").classList.add("hidden");
+    }
+
+    async function registerStudent(event) {
+        event.preventDefault();
+        try {
+            const created = await api("POST", "/api/auth/register", formData(event.target));
+            setMessage("authMessage", "Registered " + created.fullName + ". You can log in now.", true);
+            event.target.reset();
+        } catch (error) { setMessage("authMessage", error.message, false); }
+    }
+
+    async function showWorkspace() {
+        document.getElementById("authPanel").classList.add("hidden");
+        document.getElementById("workPanel").classList.remove("hidden");
+        const who = document.getElementById("who");
+        who.textContent = currentUser.fullName + " · " + currentUser.role.replace("ROLE_", "");
+        who.classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        document.getElementById("studentPanel").classList.toggle("hidden", currentUser.role !== "ROLE_STUDENT");
+        document.getElementById("instructorPanel").classList.toggle("hidden", currentUser.role !== "ROLE_INSTRUCTOR");
+        document.getElementById("adminPanel").classList.toggle("hidden", currentUser.role !== "ROLE_ADMIN");
+        await refresh();
+    }
+
+    async function refresh() {
+        if (currentUser.role === "ROLE_STUDENT") await refreshStudent();
+        if (currentUser.role === "ROLE_INSTRUCTOR") await loadInstructorCourses();
+        if (currentUser.role === "ROLE_ADMIN") await loadAdmin();
+    }
+
+    async function refreshStudent() {
+        studentProfile = await api("GET", "/api/students/me");
+        const form = document.getElementById("studentProfileForm");
+        form.elements.fullName.value = studentProfile.fullName || "";
+        form.elements.email.value = studentProfile.email || "";
+        form.elements.department.value = studentProfile.department || "";
+        form.elements.semester.value = studentProfile.semester || "";
+        form.elements.phone.value = studentProfile.phone || "";
+        const enrollments = await api("GET", "/api/enrollments/mine");
+        studentEnrollmentStates = new Map(enrollments.map(row => [row.courseId, row.status]));
+        renderEnrollments("myEnrollments", enrollments, true);
+        await loadStudentCourses(document.getElementById("searchBox").value);
+    }
+
+    async function loadStudentCourses(search) {
+        try {
+            const query = search ? "?search=" + encodeURIComponent(search) : "";
+            const courses = await api("GET", "/api/courses" + query);
+            const rows = courses.map(course => {
+                const status = studentEnrollmentStates.get(course.id);
+                let action = makeButton(status === "DROPPED" ? "Enroll again" : "Enroll", () => enrollSelf(course.id));
+                if (status === "ENROLLED" || status === "COMPLETED") {
+                    action = document.createElement("span");
+                    action.className = "badge";
+                    action.textContent = status === "COMPLETED" ? "Completed" : "Enrolled";
+                }
+                return [course.courseCode, course.title, course.instructorName, course.credits,
+                    course.availableSeats + " / " + course.maxCapacity, action];
+            });
+            renderTable("studentCourseTable", ["Code", "Course", "Instructor", "Credits", "Seats available / capacity", "Action"], rows);
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function saveStudentProfile(event) {
+        event.preventDefault();
+        try {
+            const data = formData(event.target);
+            data.semester = Number(data.semester);
+            await api("PUT", "/api/students/" + studentProfile.id, data);
+            setMessage("workMessage", "Profile saved", true);
+            await refreshStudent();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function enrollSelf(courseId) {
+        try {
+            await api("POST", "/api/enrollments", { courseId });
+            setMessage("workMessage", "Enrollment saved", true);
+            await refreshStudent();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function dropEnrollment(id) {
+        try {
+            await api("PUT", "/api/enrollments/" + id + "/drop");
+            setMessage("workMessage", "Enrollment dropped", true);
+            await refreshStudent();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    function renderEnrollments(container, rows, allowDrop) {
+        renderTable(container, ["Student", "Course", "Status", "Grade", "Enrolled at", "Action"], rows.map(row => {
+            const action = allowDrop && row.status === "ENROLLED"
+                ? makeButton("Drop", () => dropEnrollment(row.id), "danger") : "-";
+            return [row.studentName + " (" + row.studentRollNumber + ")", row.courseCode + " · " + row.courseTitle,
+                row.status, row.grade, row.enrolledAt, action];
+        }));
+    }
+
+    async function loadInstructorCourses() {
+        try {
+            const courses = await api("GET", "/api/courses/mine");
+            const select = document.getElementById("teachingCourseSelect");
+            setOptions(select, courses, courses.length ? "Select a course" : "No assigned courses",
+                course => course.courseCode + " · " + course.title);
+            if (courses.length) {
+                select.value = String(courses[0].id);
+                await loadInstructorRoster(select.value);
+            } else {
+                renderTable("teachingTable", ["Students"], []);
+            }
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function loadInstructorRoster(courseId) {
+        if (!courseId) return;
+        try {
+            const enrollments = await api("GET", "/api/enrollments/course/" + courseId);
+            const rows = enrollments.map(row => {
+                let controls = "-";
+                if (row.status !== "DROPPED") {
+                    const status = makeSelect(["ENROLLED", "COMPLETED"], row.status);
+                    const grade = makeSelect(grades, row.grade, true);
+                    const save = makeButton("Save", () => saveGrade(row.id, status.value, grade.value));
+                    const remove = row.grade ? makeButton("Remove grade", () => removeGrade(row.id), "ghost") : null;
+                    controls = actionList(status, grade, save, remove);
+                }
+                return [row.studentName, row.studentRollNumber, row.studentEmail, row.studentDepartment,
+                    row.studentSemester, row.status, row.grade, controls];
+            });
+            renderTable("teachingTable", ["Student", "Roll number", "Email", "Department", "Semester", "Status", "Grade", "Update"], rows);
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function saveGrade(id, status, grade) {
+        try {
+            await api("PUT", "/api/enrollments/" + id + "/grade", { status, grade: grade || null });
+            setMessage("workMessage", "Enrollment status and grade saved", true);
+            await loadInstructorRoster(document.getElementById("teachingCourseSelect").value);
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function removeGrade(id) {
+        try {
+            await api("DELETE", "/api/enrollments/" + id + "/grade");
+            setMessage("workMessage", "Grade removed. The enrollment status was kept.", true);
+            await loadInstructorRoster(document.getElementById("teachingCourseSelect").value);
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function loadAdmin() {
+        try {
+            const [summaries, instructors, students, courses, enrollments] = await Promise.all([
+                api("GET", "/api/courses/summaries"), api("GET", "/api/instructors"), api("GET", "/api/students"),
+                api("GET", "/api/courses"), api("GET", "/api/enrollments")
+            ]);
+            renderTable("summaryTable", ["Code", "Course", "Instructor", "Enrolled", "Completed", "Dropped", "Seats left"],
+                summaries.map(row => [row.courseCode, row.title, row.instructorName, row.activeEnrolledCount,
+                    row.completedCount, row.droppedCount, row.availableSeats]));
+            renderAdminCourses(courses);
+            renderAdminStudents(students);
+            renderAdminInstructors(instructors);
+            renderEnrollments("allEnrollments", enrollments, false);
+            setOptions(document.getElementById("courseInstructorSelect"), instructors, "Unassigned",
+                instructor => instructor.fullName + " · " + instructor.department);
+            setOptions(document.getElementById("adminStudentSelect"), students, "Select student",
+                student => student.fullName + " · " + student.rollNumber);
+            setOptions(document.getElementById("adminCourseSelect"), courses, "Select course",
+                course => course.courseCode + " · " + course.title);
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    function renderAdminCourses(courses) {
+        renderTable("adminCourseTable", ["Code", "Course", "Instructor", "Credits", "Seats", "Actions"], courses.map(course => [
+            course.courseCode, course.title, course.instructorName, course.credits,
+            course.availableSeats + " / " + course.maxCapacity,
+            actionList(makeButton("Edit", () => editCourse(course)), makeButton("Delete", () => deleteCourse(course.id), "danger"))
+        ]));
+    }
+
+    function editCourse(course) {
+        const form = document.getElementById("courseForm");
+        form.elements.courseId.value = course.id;
+        form.elements.courseCode.value = course.courseCode;
+        form.elements.title.value = course.title;
+        form.elements.credits.value = course.credits;
+        form.elements.maxCapacity.value = course.maxCapacity;
+        form.elements.instructorId.value = course.instructorId || "";
+        form.elements.description.value = course.description || "";
+        document.getElementById("courseSaveButton").textContent = "Save course";
+        document.getElementById("courseCancelButton").classList.remove("hidden");
+        form.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function resetCourseForm() {
+        document.getElementById("courseForm").reset();
+        document.querySelector("#courseForm [name=courseId]").value = "";
+        document.getElementById("courseSaveButton").textContent = "Create course";
+        document.getElementById("courseCancelButton").classList.add("hidden");
+    }
+
+    async function saveCourse(event) {
+        event.preventDefault();
+        try {
+            const data = formData(event.target);
+            const id = data.courseId;
+            delete data.courseId;
+            await api(id ? "PUT" : "POST", id ? "/api/courses/" + id : "/api/courses", data);
+            setMessage("workMessage", id ? "Course updated" : "Course created", true);
+            resetCourseForm();
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function deleteCourse(id) {
+        if (!window.confirm("Delete this course and its enrollment records?")) return;
+        try {
+            await api("DELETE", "/api/courses/" + id);
+            setMessage("workMessage", "Course deleted", true);
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    function renderAdminStudents(students) {
+        renderTable("adminStudentTable", ["Name", "Username", "Roll number", "Department", "Semester", "Email", "Actions"], students.map(student => [
+            student.fullName, student.username, student.rollNumber, student.department, student.semester, student.email,
+            actionList(makeButton("Edit", () => editStudent(student)), makeButton("Delete", () => deleteStudent(student.id), "danger"))
+        ]));
+    }
+
+    function editStudent(student) {
+        const form = document.getElementById("studentAdminForm");
+        form.elements.studentId.value = student.id;
+        form.elements.username.value = student.username;
+        form.elements.password.value = "";
+        form.elements.rollNumber.value = student.rollNumber;
+        form.elements.username.disabled = true;
+        form.elements.password.disabled = true;
+        form.elements.rollNumber.disabled = true;
+        form.elements.fullName.value = student.fullName;
+        form.elements.email.value = student.email;
+        form.elements.department.value = student.department;
+        form.elements.semester.value = student.semester;
+        form.elements.phone.value = student.phone || "";
+        document.getElementById("studentAccountFields").classList.add("hidden");
+        document.getElementById("studentSaveButton").textContent = "Save student";
+        document.getElementById("studentCancelButton").classList.remove("hidden");
+        form.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function resetStudentForm() {
+        const form = document.getElementById("studentAdminForm");
+        form.reset();
+        form.elements.studentId.value = "";
+        form.elements.username.disabled = false;
+        form.elements.password.disabled = false;
+        form.elements.rollNumber.disabled = false;
+        document.getElementById("studentAccountFields").classList.remove("hidden");
+        document.getElementById("studentSaveButton").textContent = "Create student";
+        document.getElementById("studentCancelButton").classList.add("hidden");
+    }
+
+    async function saveAdminStudent(event) {
+        event.preventDefault();
+        try {
+            const data = formData(event.target);
+            const id = data.studentId;
+            delete data.studentId;
+            if (id) {
+                delete data.username;
+                delete data.password;
+                delete data.rollNumber;
+                await api("PUT", "/api/students/" + id, data);
+            } else {
+                await api("POST", "/api/students", data);
+            }
+            setMessage("workMessage", id ? "Student updated" : "Student created", true);
+            resetStudentForm();
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function deleteStudent(id) {
+        if (!window.confirm("Delete this student and their enrollment records?")) return;
+        try {
+            await api("DELETE", "/api/students/" + id);
+            setMessage("workMessage", "Student deleted", true);
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    function renderAdminInstructors(instructors) {
+        renderTable("adminInstructorTable", ["Name", "Username", "Department", "Specialization", "Assigned courses", "Actions"], instructors.map(instructor => [
+            instructor.fullName, instructor.username, instructor.department, instructor.specialization,
+            instructor.assignedCoursesCount,
+            actionList(makeButton("Edit", () => editInstructor(instructor)), makeButton("Delete", () => deleteInstructor(instructor.id), "danger"))
+        ]));
+    }
+
+    function editInstructor(instructor) {
+        const form = document.getElementById("instructorAdminForm");
+        form.elements.instructorId.value = instructor.id;
+        form.elements.username.value = instructor.username;
+        form.elements.password.value = "";
+        form.elements.username.disabled = true;
+        form.elements.password.disabled = true;
+        form.elements.fullName.value = instructor.fullName;
+        form.elements.email.value = instructor.email;
+        form.elements.department.value = instructor.department;
+        form.elements.specialization.value = instructor.specialization || "";
+        form.elements.phone.value = instructor.phone || "";
+        document.getElementById("instructorAccountFields").classList.add("hidden");
+        document.getElementById("instructorSaveButton").textContent = "Save instructor";
+        document.getElementById("instructorCancelButton").classList.remove("hidden");
+        form.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function resetInstructorForm() {
+        const form = document.getElementById("instructorAdminForm");
+        form.reset();
+        form.elements.instructorId.value = "";
+        form.elements.username.disabled = false;
+        form.elements.password.disabled = false;
+        document.getElementById("instructorAccountFields").classList.remove("hidden");
+        document.getElementById("instructorSaveButton").textContent = "Create instructor";
+        document.getElementById("instructorCancelButton").classList.add("hidden");
+    }
+
+    async function saveAdminInstructor(event) {
+        event.preventDefault();
+        try {
+            const data = formData(event.target);
+            const id = data.instructorId;
+            delete data.instructorId;
+            if (id) {
+                delete data.username;
+                delete data.password;
+                await api("PUT", "/api/instructors/" + id, data);
+            } else {
+                await api("POST", "/api/instructors", data);
+            }
+            setMessage("workMessage", id ? "Instructor updated" : "Instructor created", true);
+            resetInstructorForm();
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function deleteInstructor(id) {
+        if (!window.confirm("Delete this instructor? Their courses will become unassigned.")) return;
+        try {
+            await api("DELETE", "/api/instructors/" + id);
+            setMessage("workMessage", "Instructor deleted", true);
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    async function adminEnroll(event) {
+        event.preventDefault();
+        try {
+            const data = formData(event.target);
+            await api("POST", "/api/enrollments", data);
+            setMessage("workMessage", "Student enrolled", true);
+            await loadAdmin();
+        } catch (error) { setMessage("workMessage", error.message, false); }
+    }
+
+    api("GET", "/api/auth/me").then(async user => {
+        currentUser = user;
+        await showWorkspace();
+    }).catch(() => { currentUser = null; });
+</script>
+</body>
+</html>
